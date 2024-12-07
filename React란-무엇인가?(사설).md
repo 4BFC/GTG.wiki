@@ -432,6 +432,8 @@ Compile (JSX → JavaScript)                                                    
                                                                      Browser/React Update
                                           (setState → Re-Rendering : <Changed isState value or Props value approve to UI>)
 ```
+
+
 <details>
 <summary>React와 비동기 작업의 실행 흐름 요약</summary>
 
@@ -465,6 +467,154 @@ Compile (JSX → JavaScript)                                                    
     - 컴포넌트가 DOM에서 제거되면 React는 관련 리소스(이벤트 리스너, 타이머 등)를 정리
 
 </details>
+
+
+<details>
+<summary>CSR 트리 구조와 흐름</summary>
+
+```
+          Request
+             |
+     ┌──> Browser ────────────┐
+     |                        |
+ Empty HTML            JavaScript Bundle
+     |                        |
+     |       ┌────────────────┘
+     |       ▼
+ DOM Rendering (React mounts)
+             |
+    Fetch Data (API Call)
+             |
+    Update State (React)
+             |
+ Re-Render (Dynamic UI Ready)
+
+```
+
+#
+
+### CSR 작업 과정
+
+1. **Request**  
+   브라우저가 서버에 요청을 보냅니다.
+
+2. **서버 응답**  
+   서버는 **빈 HTML** 템플릿과 **JavaScript 번들 파일**을 브라우저로 전달합니다.
+   
+   - HTML: `<div id="root"></div>` 같은 기본 템플릿.
+   - JavaScript 번들: React 및 애플리케이션의 로직이 포함된 코드.
+
+3. **브라우저 처리**  
+   브라우저는 JavaScript 번들을 실행하여 React를 초기화하고, DOM을 생성합니다.  
+   (React가 HTML을 동적으로 생성하여 DOM에 렌더링)
+
+4. **데이터 요청**  
+   React는 API 호출을 통해 필요한 데이터를 가져옵니다.  
+   이 과정은 비동기 작업으로 진행됩니다.
+
+5. **React 상태 업데이트**  
+   API 호출이 완료되면 React의 상태(state)가 업데이트됩니다.
+
+6. **UI 업데이트 (Re-Render)**  
+   React는 변경된 상태를 반영하여 컴포넌트를 다시 렌더링합니다.  
+   사용자에게 동적으로 업데이트된 UI가 표시됩니다.
+
+</details>
+
+#
+
+# 번외
+
+<details>
+<summary>SSR에서 React와 서버-클라이언트의 동작 흐름</summary>
+
+```
+        Component.jsx
+              |
+Compile (JSX → JavaScript)                                                                      END
+              |                                                                                  |
+       Server Rendering (SSR)                                                             Component Unmount
+              |                                                                                  |
+              |                                                                                  |
+              └─> Server Render HTML ─────→ Send to Browser ─────→ Hydration ────────────── React Client
+                    |                                |                                           |
+                    |                                |                                           |
+                    └─> CallStack                    |                                           |
+                          |                          └─────────────────────────────> Browser Rendering (HTML → DOM)    
+                          |                                                                      |
+             << Server is Rendering HTML >>                                                      |
+                          |                                                                      |
+                          └─> Pre-Fetched Data (API Calls, etc.) ──── React State (Initial) ─────┤
+                                                        |                                        |
+                                                        |                                        |
+                                                        └───────────<< React Hydrated >>─────────┘
+```
+</details>
+
+
+<details>
+<summary>SSR 트리 구조와 흐름</summary>
+
+```
+             Request
+                |
+      ┌────── Server ───────┐
+      |                     |
+ HTML with Data      API Call (Pre-fetch Data)
+      |                     |
+      └─> Send to Browser ──┘
+               |
+      Browser Rendering (HTML → DOM)
+               |
+      Hydration (React Client Activation)
+               |
+         React Activation
+               |
+      Interactive (Dynamic UI Ready)
+
+
+```
+
+#
+- 장점
+  - 초기 화면 로드 속도가 빠름 (HTML에 데이터가 포함되어 있으므로)
+  - SEO(검색 엔진 최적화)에 유리
+- 주의사항
+  - 서버 부하가 증가할 수 있음
+  - 클라이언트와 서버 간의 데이터 동기화(Hydration) 과정에서 복잡성이 증가할 수 있음
+
+#
+
+### SSR 작업 과정
+
+1. **Request**
+   - 클라이언트(브라우저)가 서버에 HTML 요청을 보냅니다.
+
+2. **Server Rendering**
+   - 서버는 React 컴포넌트를 실행하여 HTML을 생성합니다.
+   - 필요한 데이터를 서버에서 미리 로드(API 호출)하여 HTML에 포함시킵니다.
+
+3. **HTML 전송**
+   - 서버는 생성된 HTML을 브라우저로 전송합니다.
+   - HTML에는 데이터가 포함되어 있으므로 브라우저가 이를 즉시 렌더링할 수 있습니다.
+
+4. **Browser Rendering**
+   - 브라우저는 서버에서 받은 HTML을 기반으로 DOM(Document Object Model)을 생성합니다.
+
+5. **Hydration**
+   - React의 클라이언트 코드(JavaScript)가 브라우저에서 실행되어 이미 렌더링된 HTML과 연결됩니다.
+   - Hydration 단계에서 React는 이벤트 핸들러 등을 초기화하여 동적 동작을 활성화합니다.
+
+6. **React Activation**
+   - React 컴포넌트가 완전히 활성화됩니다.
+   - 클라이언트 측 동적 상호작용이 가능해집니다.
+
+7. **Interactive**
+   - 최종적으로 사용자와의 동적 상호작용을 지원하는 인터페이스가 준비됩니다.
+
+
+</details>
+
 
 # 마치며
  이렇게 우리는 전반적으로 코드와 브라우저가 어떻게 동작하고 이를 리액트가 어떻게 받아들이고 동작하는지 알 수 있다. 부족한 부분이 많지만 이를 해결하고자 계속해서 수정 보완을 할 예정이며 이에대한 요청은 해당 메일로 문의 바란다.
