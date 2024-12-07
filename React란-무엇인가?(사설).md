@@ -45,9 +45,14 @@ export default Test;
 ## 라이프 싸이클과 useState
 
  이제 우리는 라이프 싸이클과 상태 관리의 연관 관계를 생각해볼 수 있다. 우선, **라이프 싸이클의 주요 단계**는 다음과 같다.
+  > 리액트 생명주기는 런타임에서 컴포넌트의 상태 업데이트와 렌더링 과정을 제어한다. 즉, 지금 까지의 단계들은 런타임일 때 동작한다.
+
   1. 마운트(Mount) : 컴포넌트가 처음 DOM에 추가되고 렌더링 된다. 이때, useState와 useEffect가 수행 된다.
-  2. 업데이트(Update) : 상태 또는 속성(Props)가 변경되어 컴포넌트가 다시 렌더링 된다. 따라서 DOM이 업데이트 된다.
+  > 런타임: 리액트는 가상 DOM(Virtual DOM)에 컴포넌트를 생성, 초기 렌더링 후 실제 DOM이 업데이트
+  2. 업데이트(Update) : 상태 또는 속성(Props)가 변경되어 컴포넌트가 다시 렌더링 된다. 따라서 DOM이(가상 DOM과 기존 가상 DOM을 비교 후) 업데이트 된다.
+  > 런타임: 트리거(상태 변경(setState))가 발생하면 리액트는 컴포넌트를 다시 렌더링, 필요한 DOM 업데이트가 완료되면 UI가 변경
   3. 언마운트(Unmount) : 컴포넌트가 DOM에서 제거될 때 실행되며 메모리 누수를 방지가힉 위해서 리소스를 정리(Clean-Up)한다.
+  > 런타임: 리액트는 DOM에서 컴포넌트를 제거하고 관련 이벤트 리스너나 메모리 리소스를 해제
 
  이러한 전체 흐름에 따라 useState의 상태 업데이트를 보면 확실히 useState, 리액트는 전체적으로 **트리거**란 개념이 없으면 VanillaJS를 사용하는 것과 다를 바가 없으며 동작하는 방식을 직접적으로 이해하기 어렵다. useState의 마운트와 언마운트는 **useEffect와 동작 방식이 조금은 다르다.** useState는 **마운트 시** 초기화되고 컴포넌트의 라이프 싸이클 주기와 함께 상태를 유지 관리한다. useState의 **언마운트**는 해당 컴포넌트가 언마운트 될 때 트리거(상태)와 관련된 참조가 알아서 자동으로 제거되며 메모리를 헤제한다. useState는 DOM에 직접적인 영향을 주거나 마운트, 언마운트되는 개념은 아니다. 대신 리액트 내부적으로 컴포넌트의 연결된 트리거(상태)를 **생성**하고 **관리**한다.
 
@@ -117,13 +122,360 @@ export default Child;
 
 ## useEffect와 fetch 함수간 관계
 
- 이제 우리는 리액트를 바라보는 관점이 조금 더 쉽고 명확며 직과적으로 이해를 했을 것이다. 이제는 조금 더 응용이 되어 있는 상태를 가정해서 useEffect의 동작을 살펴보자. 우리는 fetch를 안쓸 수가 없다. 일반적으로 제공하는 fetch가 아닌 커스텀 한 fetch 함수라 해도 무방하다. <다음에 이어서..>
+ 이제 우리는 리액트를 바라보는 관점이 조금 더 쉽고 명확며 직과적으로 이해를 했을 것이다. 이제는 조금 더 응용이 되어 있는 상태를 가정해서 useEffect의 동작을 살펴보자. 우리는 fetch를 안쓸 수가 없다. 일반적으로 제공하는 fetch가 아닌 커스텀 한 fetch 함수라 해도 무방하다. fetch함수를 사용할 컴포넌트에서 이제 우리는 어떻게 할 것인가? 보통 useEffect에 삽입해서 동작하게 하지만 왜 useEffect에서 동작하게 해야하는가? 우선 첫 번째로 앞서 말했지만 리액트는 **트리거**를 중점으로 동작한다. fetch 역시도 트리거에 의존해서 동작해야한다. 그렇지 않으면 무한 로딩에 빠지게 된다. 즉, fetch를 외부에 두게 되면 계속해서 fetch함수를 호출하면서 무한로딩에 빠지게 되고 이를 **예외적 처리**를 할 수 없으므로, fetch를 **컨트롤** 할 수 없게 된다.
+
+```
+import React, { useState, useEffect } from 'react';
+import fetchData from '../fetch/fetchData.js'
+
+function Test() {
+  // 상태와 관련된 useState 정의
+  const [count, setCount] = useState(() => {
+    console.log('useState 초기화 (마운트 시 실행)');
+    return 0; // 초기값 설정
+  });
+
+  const [data, setData] = useState(null); // fetch 데이터 상태
+
+  useEffect(() => {
+  console.log('App 컴포넌트가 마운트되었습니다!');
+
+  // fetchData 호출 및 결과 처리
+  fetchData()
+    .then((result) => {
+      setData(result); // 결과를 상태에 저장
+    })
+    .catch((error) => {
+      console.error('데이터 로드 실패:', error);
+    });
+
+  return () => {
+    console.log('App 컴포넌트가 언마운트되었습니다!');
+  };
+}, []); // 빈 배열: 마운트 시 한 번 실행
+
+  const handleClick = () => {
+    setCount((prevCount) => {
+      console.log('상태 변경 트리거: 이전 상태값', prevCount);
+      return prevCount + 1;
+    });
+  };
+
+  return (
+    <div>
+      <h1>현재 값: {count}</h1>
+      <p>데이터: {data || '로딩 중...'}</p>
+      {/* Child 컴포넌트로 버튼 전달 */}
+      <Child handleClick={handleClick} />
+    </div>
+  );
+}
+
+export default Test;
+```
+
+> 현재 fetchData 함수는 다음과 같다.
+
+```
+function fetchData() {
+  console.log('fetchData 호출 (마운트 시 실행)');
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      console.log('데이터 로드 완료');
+      resolve('API 데이터');
+    }, 2000); // 2초 지연 시뮬레이션
+  });
+}
+
+```
+> 본래라면 async/await을 주로 사용해서 await으로 원하는 값으 반환 하지만 이번에는 Promise를 사용하고 `return new Promise((resolve)`인 `Promise`를 반환하고 있기 때문에 외부 컴포넌트에서 `then`을 사용해서 데이터를 처리하고 있다. 이 둘은 단순히 문법 차이이며 이 부분은 추후에 다시 다룰 것이다.
+
+ 위 코드를 보면서 우리가 생각해보자. setTimeout인 **webAPI**를 사용하는 fetch가 동작하는 동안 다른 함수, 컴포넌트는 동작 할 수 있게 해야한다. 따라서 Promise/then 또는 async/awiat을 사용해서 webAPI를 **비동기로 컨트롤** 해야한다. 다시 본론으로 돌아와서 fetchData는 useEffect에 동작 해야하는 **또 다른 이유는** 리액트에서는 fetchData가 생명주기에 **직접적인 영향을 주지 않기 때문**에 fetchData가 리액트에 영향을 주기 위해서 useEffect에 **랩핑**을 한 것이다. 상상해보자. 브라우저가 동작할 때, API를 가져와서 fetch를 하는 동안 다른 함수, 컴포넌트는 동작 할 수 있게해야 하며 fetchData는 한번 동작하게 하면 된다. 그래서 fetchData는 비동기로 컨트롤 할 수 있는 함수로 설계되어야 하고 리액트 생명주기에 영향을 주기 위해서 useState가 아닌 useEffect에 **랩핑** 해야한다.
+
+ 이제 리액트가 무엇인지 조금씩 이해되지 않는가? 아직도 의문이 남는 몇 주제들과 키워드들이 보인다. 지금부터는 의문이 남는 키워드들 설명하려 한다. 여기서 부터는 Web이 동작하는 것들과 함께 엮어가며 나름 깊이있게 설명하려 한다.
+
+# fetchData함수가 동작하는 원리
+ 위에서 우리는 Promise/then을 사용했다. 하지만 앞서 말했 듯, 평소라면 async/await와 axios를 사용한다. 이 둘의 차이는 문법적 차이와 **가독성 차이**가 있다. 먼저 알아야 할 것은 axios는 Promise로 동작을 한다. async/await은 Promise를 처리하기 위한 더 간결한 문법이다. async/await을 사용하는 이유는 async/await를 사용하지 않을 경우 Promise를 처리하기 위해서는 then을 사용해서 then 체인과 같은 낮은 가독성을 벗어나기 위해서 async/await을 사용하는 것이다. 이것들의 차이를 비교하기 위해서 다음과 같이 코드를 살펴보자. (물론, axios가 Promise를 반환하지만 axios와 Promise를 같이 사용하지 못하는 것은 아니다. 구체적으로 말하면 axios와 thne을 사용할 수도 있다.)
+
+## Promies/then
+### fetchData 함수
+> 기존의 fetchData를 사용하여 Promise와 then 체인을 사용하는 방식입니다.
+```
+function fetchData() {
+  console.log('fetchData 호출 (마운트 시 실행)');
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      console.log('데이터 로드 완료');
+      resolve('API 데이터');
+    }, 2000); // 2초 지연 시뮬레이션
+  });
+}
+```
+### 사용 예시
+```
+fetchData()
+  .then((data) => {
+    console.log('받은 데이터:', data);
+  })
+  .catch((error) => {
+    console.error('에러 발생:', error);
+  });
+
+```
+### useEffect 사용 예시
+```
+  useEffect(() => {
+    console.log('컴포넌트 마운트!');
+    
+    fetchData()
+      .then((result) => {
+        setData(result);
+      })
+      .catch((error) => {
+        console.error('에러 발생:', error);
+      });
+
+    return () => {
+      console.log('컴포넌트 언마운트!');
+    };
+  }, []); // 빈 배열: 마운트 시 한 번 실행
+
+  return <div>{data || '로딩 중...'}</div>;
+}
+```
+### 실행 결과
+```
+fetchData 호출 (마운트 시 실행)
+데이터 로드 완료
+받은 데이터: API 데이터
+```
+#
+## Promies/async/await
+### fetchData 함수
+> 기존의 fetchData를 사용하여 Promise와 then 체인을 사용하는 방식입니다.
+```
+function fetchData() {
+  console.log('fetchData 호출 (마운트 시 실행)');
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      console.log('데이터 로드 완료');
+      resolve('API 데이터');
+    }, 2000); // 2초 지연 시뮬레이션
+  });
+}
+```
+### 사용 예시
+```
+async function getData() {
+  try {
+    const data = await fetchData(); // await으로 Promise 결과 처리
+    console.log('받은 데이터:', data);
+  } catch (error) {
+    console.error('에러 발생:', error);
+  }
+}
+
+getData();
+```
+### useEffect 사용 예시
+```
+  useEffect(() => {
+    console.log('컴포넌트 마운트!');
+
+    const fetchDataAsync = async () => {
+      try {
+        const result = await fetchData();
+        setData(result);
+      } catch (error) {
+        console.error('에러 발생:', error);
+      }
+    };
+
+    fetchDataAsync();
+
+    return () => {
+      console.log('컴포넌트 언마운트!');
+    };
+  }, []); // 빈 배열: 마운트 시 한 번 실행
+
+  return <div>{data || '로딩 중...'}</div>;
+}
+```
+### 실행 결과
+```
+fetchData 호출 (마운트 시 실행)
+데이터 로드 완료
+받은 데이터: API 데이터
+```
+#
+## axios/async/await
+### fetchData 함수
+> 기존의 fetchData를 사용하여 Promise와 then 체인을 사용하는 방식입니다.
+```
+import axios from 'axios';
+
+async function fetchData() {
+  console.log('fetchData 호출 (마운트 시 실행)');
+  const response = await axios.get('https://jsonplaceholder.typicode.com/posts/1'); // HTTP 요청
+  console.log('데이터 로드 완료');
+  return response.data; // API 응답 데이터 반환
+}
+```
+### 사용 예시
+```
+async function getData() {
+  try {
+    const data = await fetchData();
+    console.log('받은 데이터:', data);
+  } catch (error) {
+    console.error('에러 발생:', error);
+  }
+}
+
+getData();
+```
+### useEffect 사용 예시
+```
+  useEffect(() => {
+    console.log('컴포넌트 마운트!');
+
+    const fetchDataAsync = async () => {
+      try {
+        const result = await fetchData();
+        setData(result);
+      } catch (error) {
+        console.error('에러 발생:', error);
+      }
+    };
+
+    fetchDataAsync();
+
+    return () => {
+      console.log('컴포넌트 언마운트!');
+    };
+  }, []); // 빈 배열: 마운트 시 한 번 실행
+
+  return <div>{data ? JSON.stringify(data) : '로딩 중...'}</div>;
+}
+```
+### 실행 결과
+```
+fetchData 호출 (마운트 시 실행)
+데이터 로드 완료
+받은 데이터: { userId: 1, id: 1, title: "...", body: "..." }
+```
+#
+ 어떠한가, axios와 async/await을 사용했을 때가 훨신 가독성측면서 나은것 같지 않은가? 여기서 살짝 방향을 틀어서 라이브러리를 이야기 하자면 라이브러리는 클라이언트(개발자)측면에서 **편리성**을 중심으로 도움을 주는 역할과도 같다. 반대로 프레임워크는 해당 프레임워크의 개발 철학을 기반하여 클라이언트(개발자)에게 환경을 제공해주는 역할을 한다.(물론, 리액트는 라이브러리라 한다. 하지만 본인은 프레임워크에 가깝지 않나 싶다.)
+
+# 왜 fetchData는 리액트에 영향을 주지 않을까?
+ fetchData가 리액트에 영향을 주지 않는 이유는 앞서 간단하게 'fetchData가 트리거(상태)에 설정 되어 있지 않아서'라고 설명했지만 이는 트리거(상태)에 연결이 되지 않았다는 가정이고 연결을 한 경우 **일정 구간**에서는 fetchData는 리액트에 영향을 주지 않기도 한다. 이를 깊이 있게 들여다 보기 위해선 **콜스택**과 **콜(백)큐**, **이벤트 루프**의 개념을 알아야한다. (이 개념을 모른다면 [링크](https://github.com/HSU-Likelion12-yourSide/YourSide-Front/wiki/%E2%9A%99%EB%B9%84%EB%8F%99%EA%B8%B0%EC%99%80-%EA%B0%99%EC%9D%80-%EC%9E%91%EC%97%85%EB%93%A4%EC%9D%80-%EC%96%B4%EB%96%BB%EA%B2%8C-%EC%B2%98%EB%A6%AC%ED%96%88%EB%8A%94%EA%B0%80%3F)를 통해 이해하고 돌아오길 바란다.) 우선 이 개념들을 알고 있다는 전제하에 쉽게 설명하면, fetchData가 VSC 내부에 존재한다. VSC 내부에 존재할 경우 모든 코드들은 **콜스택**에 존재한다. 그리고 런타임이 동작하기 전, 컴파일이 동작하고 전체 코드를 파싱하면서 **동기** 작업과 **비동기** 작업을 구분하게 된다. 이제 **브라우저에서 실행(렌더링)**되는 단계인 **런타임**이 동작하는데 이때 우리가 보는 웹의 형태가 추출되면서 useEffect의 fethData가 **콜스택**으로 부터 호출(호출 받을 때, fetchData는 콜스택에서 제거) 받고 브라우저는 fetData의 결과를 **네트워크에 요청**을 한다. 이 요청은 **Web APIs**에서 **비동기 작업으로 처리**하게 되며, 이때, fetchData 함수는 비동기 작업(Promise)의 완료까지 await으로 **일시 중단**이 되며 **리액트가 관여**하지 않는다. 요청 결과(Promise, **결과값**이 아니다.)는 **콜큐**로 넘어가게 된다. 그동안 콜스택에서 **나머지 코드들은 동작**한다. 현재까지의 작업은 다음과 같이 표현할 수 있다.
+```
+         Component.jsx
+               |
+Compile(JSX → JavaScript)
+               |
+            Mount(컴포넌트 실행 준비,생명주기 시작/컴포넌트 DOM에 추가, useEffect/useState 실행)
+               |
+  (Compile END / Runtime Start)
+               |
+               └─>CallStack ───────────────────────────────(계속 진행)──────────────────────────────────────────────────────────────────────────--> 
+                    |
+                비동기 작업
+                    |
+                    └─> NetWork(Web APIs - 비동기 작업/await으로 함수 실행 중지) ─> <response Result - type Promsie//await해제>
+                                                                                                                     |
+                                                                                                                     └─>  Call(back)Queue ──────---
+
+```
+ 이제 콜큐에 담겨 있는 요청 결과(Promise)가 다시 콜스택으로 삽입되어야 하는데 이때, 콜스택이 비었는지 확인하는 담당이 **이벤트 루프**이다. (싱글 스레드 특징 상 작업을 직렬로 처리하기 때문에 이벤트 루프가 중요하다.) 그렇게 이벤트 루프가 콜스택이 비어 있다 판단하면 <u> **Promise**와 .then() 또는 .catch()로 전달된 함수나 async/await에서 await 구문 이후 실행되는 함수가 **콜스택**으로 넘어가 콜백함수와 나머지 코드가 실행</u>되고 useState에서 이를 전달 받아서 setState가 호출되면서 리액트가 업데이트(생명주기를 트리거) 된다. 이때, 리액트는 변경된 상태를 반영하여 컴포넌트를 다시 렌더링하며 가상 DOM과 실제 DOM을 비교하여 필요한 부분만 업데이트한다. 즉, 트리거가 동작하게 되면서 컴포넌트를 다시 렌더링 하게 되는 것이다. 이를 다음과 같이 표현할 수 있다.
+```
+                                                                                      UnMount(DOM에서 컴포넌트 제거)
+                                                                                                    |
+CallStack ──────────── (prev CallStack Task End) ───────── Promise/await(then) 나머지 코드 실행 ─────┘
+                                                                   |
+                                                                   |
+                                                                   |
+                                                  EventLoop ───────┘
+                                                       |
+----─── Call(back)Queue ───────────────────────────────┤ 
+                                                       |
+                                                       |
+                          Browser/React 업데이트(setState → 재렌더링 : < 변화된 isState 또는 Props 변화 반영 >)
+
+```
+위의 모든 작업 과정을 다이어그램으로 간랸히 표현하면 다음과 같다.
+> CSR을 기준으로 정리했다.
+
+```
+        Component.jsx
+              |
+Compile (JSX → JavaScript)                                                                       END
+              |                                                                                   |
+       Mount(RunTime on)                                                                 UnMount(RunTime off)
+              |                                                                                   |
+              |                                                                                   |
+              └─>CallStack ──────────────── (prev CallStack Task End) ─────────────── Promise Runing
+                    |                                                                             |
+         << Browser is Loading >>                                                                 |
+                    |                                                                             |
+                  async                                                   EventLoop(Promise) ─────┘
+                    |                                                           |      ║
+                    └─> NetWork ─> Web APIs(Promise)                            |      ║
+                                     |                                          |      ║
+                                     |                                          |      ║
+                                     ├────────────> Call(back)Queue ────────────┘      ║
+                                     ║                                                 ║
+                                     ║                                                 ║
+                                     ╚══════<< Browser is Still Loading >>═════════════╝
+                                                                                |
+                                                                                |
+                                                                     Browser/React Update
+                                          (setState → Re-Rendering : <Changed isState value or Props value approve to UI>)
+```
+<details>
+<summary>React와 비동기 작업의 실행 흐름 요약</summary>
+
+### 전체 과정
+
+1. **컴파일 단계 (Compile)**
+    - JSX가 JavaScript로 변환
+    - 코드가 정적 분석되고, 실행 가능한 상태로 준비
+    - React 생명주기와는 관련이 없다.
+
+2. **마운트 단계 (Mount)**
+    - 컴포넌트가 DOM에 추가
+    - `useEffect`가 실행되어 `fetchData`가 호출
+    - `fetchData`는 콜스택에서 실행되다가 비동기 작업(`fetch`)을 Web APIs로 전달
+
+3. **비동기 작업 처리**
+    - 네트워크 요청은 Web APIs에서 처리
+    - 요청이 완료되면 결과(Promise)가 콜백 큐로 전달
+    - React는 이 과정에 관여하지 않는다.
+
+4. **콜스택 복귀와 상태 업데이트**
+    - 이벤트 루프가 콜스택이 비어 있음을 확인하면, 콜백 큐에서 작업을 가져와 콜스택에 추가
+    - `fetchData`의 결과를 받아 `setState`가 호출
+    - React는 상태 변경을 감지하고 업데이트 생명주기를 트리거
+
+5. **업데이트 단계 (Update)**
+    - React는 변경된 상태를 반영하여 컴포넌트를 다시 렌더링.
+    - 가상 DOM과 실제 DOM을 비교(diffing)하여 필요한 부분만 업데이트
+
+6. **언마운트 단계 (Unmount)**
+    - 컴포넌트가 DOM에서 제거되면 React는 관련 리소스(이벤트 리스너, 타이머 등)를 정리
+
+</details>
+
+# 마치며
+ 이렇게 우리는 전반적으로 코드와 브라우저가 어떻게 동작하고 이를 리액트가 어떻게 받아들이고 동작하는지 알 수 있다. 부족한 부분이 많지만 이를 해결하고자 끊임없이 수정 보완을 할 예정이며 이에대한 요청은 해당 메일로 문의 바란다.
+- [4Bee.code@gamil.com](4Bee.code@gamil.com)
 
 # KeyWord
 > 해당 Wiki에서 다룬 주용한 개념을 키워드로 정리하면 다음과 같습니다.
 - DOM
 - Tree
 - CallStack
+- Call(back)Queue
 - EventLoop
 - useState
 - useEffect
@@ -134,4 +486,5 @@ export default Child;
 - FrameWork
 - Library
 - Mount
+- Update
 - Unmount
