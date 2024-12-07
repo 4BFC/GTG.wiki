@@ -467,8 +467,8 @@ Compile (JSX → JavaScript)                                                    
 </details>
 
 # 마치며
- 이렇게 우리는 전반적으로 코드와 브라우저가 어떻게 동작하고 이를 리액트가 어떻게 받아들이고 동작하는지 알 수 있다. 부족한 부분이 많지만 이를 해결하고자 끊임없이 수정 보완을 할 예정이며 이에대한 요청은 해당 메일로 문의 바란다.
-- [4Bee.code@gamil.com](4Bee.code@gamil.com)
+ 이렇게 우리는 전반적으로 코드와 브라우저가 어떻게 동작하고 이를 리액트가 어떻게 받아들이고 동작하는지 알 수 있다. 부족한 부분이 많지만 이를 해결하고자 계속해서 수정 보완을 할 예정이며 이에대한 요청은 해당 메일로 문의 바란다.
+- [4Bee.code@gamil.com](https://mail.google.com/mail/?view=cm&to=4Bee.code@gmail.com)
 
 # KeyWord
 > 해당 Wiki에서 다룬 주용한 개념을 키워드로 정리하면 다음과 같습니다.
