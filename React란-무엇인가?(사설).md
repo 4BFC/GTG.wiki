@@ -435,7 +435,8 @@ Compile (JSX → JavaScript)                                                    
                                                                                                   |
                                                                                                   |
                                                                                   Browser/React Update
-                                          (setState → Re-Rendering : <Changed isState value or Props value approve to UI>)
+                         (setState → Re-Rendering : <Changed isState value or Props value approve to UI>)
+
 ```
 
 
