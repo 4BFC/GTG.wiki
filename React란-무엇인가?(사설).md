@@ -384,7 +384,7 @@ Compile(JSX → JavaScript)
                     |
                     └─────────────> NetWork
                                       |
-      Web APIs - 비동기 작업/await으로 함수 실행 중지 ─> <Asncy Result - type Promsie//await해제>
+      Web APIs - 비동기 작업/await으로 함수 실행 중지 ─> <Asncy Result → type Promsie//await해제&Req>
                                       |
                                       └─>  Call(back)Queue ────────────────────────────────────────────------->
 
@@ -425,7 +425,7 @@ Compile (JSX → JavaScript)                                                    
                     |                                                                             |
                   async                                                   EventLoop(Promise) ─────┤
                     |                                                           |      ║          |
-                    └─> NetWork ─> Web APIs(Promise)                            |      ║          |
+                    └─> NetWork ─> Web APIs(Asncy Result → Promise&Req)         |      ║          |
                                      |                                          |      ║          |
                                      |                                          |      ║          |
                                      ├────────────> Call(back)Queue ────────────┘      ║          |
