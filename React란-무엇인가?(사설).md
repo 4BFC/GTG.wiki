@@ -387,7 +387,10 @@ Compile(JSX → JavaScript)
                     |
                     └─────────────> NetWork
                                       |
-      Web APIs - 비동기 작업/await으로 함수 실행 중지 ─> <Asncy Result → type Promsie//await대기&Req>
+                                   Web APIs
+    비동기 작업/await으로 함수 실행 중지 ─> <Asncy Result→ type/Promise>
+                                      |
+                           << *Promise&Req 대기>>
                                       |
                                       └─>  Call(back)Queue ────────────────────────────────────────────------->
 
@@ -399,15 +402,15 @@ Compile(JSX → JavaScript)
 
                                                                                       UnMount(DOM에서 컴포넌트 제거)
                                                                                                     |
-CallStack ──────────── (prev CallStack Task End) ───────── Promise/await(then): Run, Queue Task ────┘
+CallStack ──────────── (prev CallStack Task End) ───────────── Promise/then: Run, Queue Task ───────┘
                                                                    |                    |
-                                                                   |    << Promise Result(resolve or reject) >>
+                                                                   |                    |
                                                                    |                    |
                                                                    |                    |
                                                                    |                    |
                                                   EventLoop ───────┘                    |
                                                        |                                |
-                                             Promsie/await해지&res                      |
+                                            *Promsie/await해지&Res                      |
                                                        |                                |
 ----─── Call(back)Queue ───────────────────────────────┘                                | 
                                                                                         |
@@ -429,19 +432,22 @@ Compile (JSX → JavaScript)                                                    
        Mount(RunTime on)                                                                 UnMount(RunTime off)
               |                                                                                   |
               |                                                                                   |
-              └─>CallStack ──────────────── (prev CallStack Task End) ─────────────── Promise Runing
-                    |                                                                             ↑
-         << Browser is Loading >>                                        << Promise Result(resolve or reject) >>
-                    |                                                                             ↓
+              └─>CallStack ──────────────── (prev CallStack Task End) ─────────────── Promise Call back Runing
+                    |                                                                             |
+         << Browser is Loading >>                                                                 |
+                    |                                                                             |
                     |                                                                             |
                   async                                                   EventLoop(Promise) ─────┤
-                    |                                                           |      ║          |
-                    └─> NetWork ─> Web APIs(Asncy Result → Promise&Req)         |      ║          |
-                                     |                                          |      ║          |
-                                     |                                   Promsie/&Res  ║          |
-                                     |                                          |      ║          |
-                                     ├────────────> Call(back)Queue ────────────┘      ║          |
-                                     ║                                                 ║          |
+                    |                                                       |          ║          |
+                    └─> NetWork                                             |          ║          |
+                           └─> Web APIs(Asncy Result → type/Promise)        |          ║          |
+                                     |                                      |          ║          |
+                                     |                                      ↑          ║          |
+                             << *Promise&Req >>                  << *Promsie/&Res >>   ║          |
+                                     |                                      ↓          ║          |
+                                     ├──────────> Call(back)Queue ──────────┤          ║          |
+                                     ║                                      |          ║          |
+                                     ║                           *if recject is Error  ║          |
                                      ║                                                 ║          |
                                      ╚══════<< Browser is Still Loading >>═════════════╝          |
                                                                                                   |
