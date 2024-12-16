@@ -404,7 +404,7 @@ CallStack ──────────── (prev CallStack Task End) ──�
 
 ```
 위의 모든 작업 과정을 다이어그램으로 간랸히 표현하면 다음과 같다.
-> CSR을 기준으로 정리했다.
+> CSR/비공기를 기준으로 정리했다.
 
 ```
         Component.jsx
@@ -418,18 +418,18 @@ Compile (JSX → JavaScript)                                                    
                     |                                                                             |
          << Browser is Loading >>                                                                 |
                     |                                                                             |
-                  async                                                   EventLoop(Promise) ─────┘
-                    |                                                           |      ║
-                    └─> NetWork ─> Web APIs(Promise)                            |      ║
-                                     |                                          |      ║
-                                     |                                          |      ║
-                                     ├────────────> Call(back)Queue ────────────┘      ║
-                                     ║                                                 ║
-                                     ║                                                 ║
-                                     ╚══════<< Browser is Still Loading >>═════════════╝
-                                                                                |
-                                                                                |
-                                                                     Browser/React Update
+                  async                                                   EventLoop(Promise) ─────┤
+                    |                                                           |      ║          |
+                    └─> NetWork ─> Web APIs(Promise)                            |      ║          |
+                                     |                                          |      ║          |
+                                     |                                          |      ║          |
+                                     ├────────────> Call(back)Queue ────────────┘      ║          |
+                                     ║                                                 ║          |
+                                     ║                                                 ║          |
+                                     ╚══════<< Browser is Still Loading >>═════════════╝          |
+                                                                                                  |
+                                                                                                  |
+                                                                                  Browser/React Update
                                           (setState → Re-Rendering : <Changed isState value or Props value approve to UI>)
 ```
 
@@ -538,7 +538,7 @@ Compile (JSX → JavaScript)                                                    
 # 번외
 
 <details>
-<summary>SSR에서 React와 서버-클라이언트의 동작 흐름</summary>
+<summary>SSR에서 React와 서버-클라이언트의 동작 흐름(비동기 기준)</summary>
 
 ```
         Component.jsx
