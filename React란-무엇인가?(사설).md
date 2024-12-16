@@ -391,15 +391,15 @@ Compile(JSX → JavaScript)
 ```
                                                                                       UnMount(DOM에서 컴포넌트 제거)
                                                                                                     |
-CallStack ──────────── (prev CallStack Task End) ───────── Promise/await(then) 나머지 코드 실행 ─────┘
-                                                                   |
-                                                                   |
-                                                                   |
-                                                  EventLoop ───────┘
-                                                       |
-----─── Call(back)Queue ───────────────────────────────┤ 
-                                                       |
-                                                       |
+CallStack ──────────── (prev CallStack Task End) ───────── Promise/await(then): Run, Queue Task ────┘
+                                                                   |    |
+                                                                   |    |
+                                                                   |    |
+                                                  EventLoop ───────┘    |
+                                                       |                |
+----─── Call(back)Queue ───────────────────────────────┘                | 
+                                                                        |
+                                                                        |
                           Browser/React 업데이트(setState → 재렌더링 : < 변화된 isState 또는 Props 변화 반영 >)
 
 ```
