@@ -370,6 +370,9 @@ fetchData 호출 (마운트 시 실행)
 # 왜 fetchData는 리액트에 영향을 주지 않을까?
  fetchData가 리액트에 영향을 주지 않는 이유는 앞서 간단하게 'fetchData가 트리거(상태)에 설정 되어 있지 않아서'라고 설명했지만 이는 트리거(상태)에 연결이 되지 않았다는 가정이고 연결을 한 경우 **일정 구간**에서는 fetchData는 리액트에 영향을 주지 않기도 한다. 이를 깊이 있게 들여다 보기 위해선 **콜스택**과 **콜(백)큐**, **이벤트 루프**의 개념을 알아야한다. (이 개념을 모른다면 [링크](https://github.com/HSU-Likelion12-yourSide/YourSide-Front/wiki/%E2%9A%99%EB%B9%84%EB%8F%99%EA%B8%B0%EC%99%80-%EA%B0%99%EC%9D%80-%EC%9E%91%EC%97%85%EB%93%A4%EC%9D%80-%EC%96%B4%EB%96%BB%EA%B2%8C-%EC%B2%98%EB%A6%AC%ED%96%88%EB%8A%94%EA%B0%80%3F)를 통해 이해하고 돌아오길 바란다.) 우선 이 개념들을 알고 있다는 전제하에 쉽게 설명하면, fetchData가 VSC 내부에 존재한다. VSC 내부에 존재할 경우 모든 코드들은 **콜스택**에 존재한다. 그리고 런타임이 동작하기 전, 컴파일이 동작하고 전체 코드를 파싱하면서 **동기** 작업과 **비동기** 작업을 구분하게 된다. 이제 **브라우저에서 실행(렌더링)**되는 단계인 **런타임**이 동작하는데 이때 우리가 보는 웹의 형태가 추출되면서 useEffect의 fethData가 **콜스택**으로 부터 호출(호출 받을 때, fetchData는 콜스택에서 제거) 받고 브라우저는 fetData의 결과를 **네트워크에 요청**을 한다. 이 요청은 **Web APIs**에서 **비동기 작업으로 처리**하게 되며, 이때, fetchData 함수는 비동기 작업(Promise)의 완료까지 await으로 **일시 중단**이 되며 **리액트가 관여**하지 않는다. 요청 결과(Promise, **결과값**이 아니다.)는 **콜큐**로 넘어가게 된다. 그동안 콜스택에서 **나머지 코드들은 동작**한다. 현재까지의 작업은 다음과 같이 표현할 수 있다.
 ```
+> Promise&Req = await is pendding(request)
+> Promise&Res = await is resolved(response)
+
          Component.jsx
                |
 Compile(JSX → JavaScript)
@@ -384,13 +387,16 @@ Compile(JSX → JavaScript)
                     |
                     └─────────────> NetWork
                                       |
-      Web APIs - 비동기 작업/await으로 함수 실행 중지 ─> <Asncy Result → type Promsie//await해제&Req>
+      Web APIs - 비동기 작업/await으로 함수 실행 중지 ─> <Asncy Result → type Promsie//await대기&Req>
                                       |
                                       └─>  Call(back)Queue ────────────────────────────────────────────------->
 
 ```
  이제 콜큐에 담겨 있는 요청 결과(Promise)가 다시 콜스택으로 삽입되어야 하는데 이때, 콜스택이 비었는지 확인하는 담당이 **이벤트 루프**이다. (싱글 스레드 특징 상 작업을 직렬로 처리하기 때문에 이벤트 루프가 중요하다.) 그렇게 이벤트 루프가 콜스택이 비어 있다 판단하면 <u> **Promise**와 .then() 또는 .catch()로 전달된 함수나 async/await에서 await 구문 이후 실행되는 함수가 **콜스택**으로 넘어가 콜백함수와 나머지 코드가 실행</u>되고 useState에서 이를 전달 받아서 setState가 호출되면서 리액트가 업데이트(생명주기를 트리거) 된다. 이때, 리액트는 변경된 상태를 반영하여 컴포넌트를 다시 렌더링하며 가상 DOM과 실제 DOM을 비교하여 필요한 부분만 업데이트한다. 즉, 트리거가 동작하게 되면서 컴포넌트를 다시 렌더링 하게 되는 것이다. 이를 다음과 같이 표현할 수 있다.
 ```
+> Promise&Req = await is pendding(request)
+> Promise&Res = await is resolved(response)
+
                                                                                       UnMount(DOM에서 컴포넌트 제거)
                                                                                                     |
 CallStack ──────────── (prev CallStack Task End) ───────── Promise/await(then): Run, Queue Task ────┘
@@ -400,6 +406,8 @@ CallStack ──────────── (prev CallStack Task End) ──�
                                                                    |                    |
                                                                    |                    |
                                                   EventLoop ───────┘                    |
+                                                       |                                |
+                                             Promsie/await해지&res                      |
                                                        |                                |
 ----─── Call(back)Queue ───────────────────────────────┘                                | 
                                                                                         |
@@ -411,6 +419,9 @@ CallStack ──────────── (prev CallStack Task End) ──�
 > CSR/비공기를 기준으로 정리했다.
 
 ```
+> Promise&Req = await is pendding(request)
+> Promise&Res = await is resolved(response)
+
         Component.jsx
               |
 Compile (JSX → JavaScript)                                                                       END
@@ -427,6 +438,7 @@ Compile (JSX → JavaScript)                                                    
                     |                                                           |      ║          |
                     └─> NetWork ─> Web APIs(Asncy Result → Promise&Req)         |      ║          |
                                      |                                          |      ║          |
+                                     |                                   Promsie/&Res  ║          |
                                      |                                          |      ║          |
                                      ├────────────> Call(back)Queue ────────────┘      ║          |
                                      ║                                                 ║          |
