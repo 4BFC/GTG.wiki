@@ -420,7 +420,7 @@ Compile (JSX → JavaScript)                                                    
               |                                                                                   |
               └─>CallStack ──────────────── (prev CallStack Task End) ─────────────── Promise Runing
                     |                                                                             ↑
-         << Browser is Loading >>                                                << Promise Result(resolve or reject) >>
+         << Browser is Loading >>                                        << Promise Result(resolve or reject) >>
                     |                                                                             ↓
                     |                                                                             |
                   async                                                   EventLoop(Promise) ─────┤
